@@ -1,0 +1,6 @@
+[package]
+name = "prustine"
+version = "0.1.0"
+authors = ["Tomasz Buchert <tomasz@debian.org>"]
+
+[dependencies]
