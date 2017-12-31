@@ -237,6 +237,10 @@ sub predict_xz_args {
     }
     push @$possible_args, [ @$common, "-$preset" ];
     push @$possible_args, [ @$common, "-${preset}e" ];
+    # kernel.org hacky workaround - they use pixz -9 -p6 -t to create
+    # the tarballs, see #869191
+    push @$possible_args, [ @$common, "-T6", "-$preset" ];
+    push @$possible_args, [ @$common, "-T6", "-${preset}e" ];
   }
   return $possible_args;
 }
@@ -369,6 +373,7 @@ sub genxz {
     next if $param eq '--check=sha256';
     next if $param =~ /^(--block-list=[0-9,]+)$/;
     next if $param eq '-T2';
+    next if $param eq '-T6';
     die "paranoia check failed on params from delta ($param)";
   }
   @params = split(' ', $delta->{params});
