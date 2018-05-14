@@ -1,3 +1,15 @@
+pristine-tar (1.43) UNRELEASED; urgency=medium
+
+  [ Tomasz Buchert ]
+  * d/control: update vcs links to salsa
+  * fix insecure-copyright-format-uri
+  * switch to dh compat 11
+
+  [ Luca Boccassi ]
+  * pristine-xz: also try -T6 (Closes: #869191)
+
+ -- Antonio Terceiro <terceiro@debian.org>  Mon, 14 May 2018 09:50:43 -0300
+
 pristine-tar (1.42) unstable; urgency=medium
 
   [ Antonio Terceiro ]
