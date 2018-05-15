@@ -275,8 +275,9 @@ $ENV{LANG} = 'C';
 delete $ENV{TAR_OPTIONS};
 delete $ENV{TAPE};
 
-# Ask tar to please be compatible with version 1.26.
-# In version 1.27, it changed some fields used in longlink entries.
+# Ask tar to please be compatible with version 1.26.  In version 1.27, it
+# changed some fields used in longlink entries, and in tar 1.30, it changed the
+# output to fix a reproducibility issue.
 $ENV{PRISTINE_TAR_COMPAT} = 1;
 
 # The following two assignments are potentially munged during the
@@ -532,6 +533,21 @@ sub recreatetarball_longlink_100 {
   return $ret;
 }
 
+sub recreatetarball_broken_numeric_owner {
+  # tar 1.29 and earlier produced incorrect tarballs, including user and
+  # group names (which are potentially different across different systems)
+  # even when --numeric-owner was passed. This caused tarballs to not be
+  # reproducible, and was fixed in tar 1.30. The fix changes the output in a
+  # way that some tarballs produced by tar < 1.30 cannot be recreated with
+  # tar 1.30+
+  #
+  # This is a Debian-specific workaround to allow pristine-tar to reproduce
+  # tarballs created by tar < 1.30. setting TAR_BROKEN_NUMERIC_OWNER will
+  # cause tar to execute the old, broken behavior.
+  local $ENV{TAR_BROKEN_NUMERIC_OWNER} = 1;
+  return recreatetarball_helper();
+}
+
 sub gentar {
   my $deltafile = shift;
   my $tarball   = shift;
@@ -586,6 +602,7 @@ sub gentar {
       %opts
     );
   };
+  push @try, \&recreatetarball_broken_numeric_owner;
 
   my $ok;
   my $version = $delta->{version};
