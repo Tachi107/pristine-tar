@@ -1,3 +1,10 @@
+pristine-tar (1.44) unstable; urgency=medium
+
+  * Try making tar reproduce broken behaviour with --numeric-owner
+    Closes: #897249, #897421
+
+ -- Antonio Terceiro <terceiro@debian.org>  Wed, 16 May 2018 12:13:49 -0300
+
 pristine-tar (1.43) unstable; urgency=medium
 
   [ Tomasz Buchert ]
