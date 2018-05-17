@@ -1,5 +1,5 @@
 Name: pristine-tar
-Version: 1.43
+Version: 1.44
 Release: 2%{?dist}
 Summary: Regenerate pristine tarballs
 

@@ -103,8 +103,17 @@ use constant {
   XDELTA3 => "4",
 };
 
-my $genversion =
-  version_from_env(XDELTA3, "xdelta" => XDELTA, "xdelta3" => XDELTA3);
+my $MAX_VERSION = XDELTA3;
+
+my %TOOLS_TO_VERSION = (
+  "xdelta" => XDELTA,
+  "xdelta3" => XDELTA3,
+);
+
+my %VERSION_TO_TOOL = reverse(%TOOLS_TO_VERSION);
+
+my $genversion = get_version_from_tool(undef, %TOOLS_TO_VERSION);
+
 
 # consider deltas < 10KB as small enough to be used immediately
 my $good_enough_delta = 10 * 1024;
@@ -254,13 +263,10 @@ sub reproducegz {
     } else {
       # generate a binary delta and see if this is the best variant so far
       my $ret;
-      if ($genversion == XDELTA3) {
-        $ret = try_xdelta3_diff($tempout, $orig, "$tempdir/tmpdelta");
-      } elsif ($genversion == XDELTA) {
-        $ret = try_xdelta_diff($tempout, $orig, "$tempdir/tmpdelta");
-      } else {
-        die "Unknown delta version $genversion. Internal error.";
-      }
+
+      my $deltatool = get_delta_tool();
+      $ret = $deltatool->try_diff($tempout, $orig, "$tempdir/tmpdelta");
+
       if ($ret == 0) {
         my $size = (stat("$tempdir/tmpdelta"))[7];
         if (!defined $bestsize || $size < $bestsize) {
@@ -302,7 +308,7 @@ sub gengz {
   Pristine::Tar::Delta::assert(
     $delta,
     type       => "gz",
-    maxversion => XDELTA3,
+    maxversion => $MAX_VERSION,
     fields     => [qw{params filename timestamp}]
   );
 
@@ -335,13 +341,10 @@ sub gengz {
     my $tempdir = tempdir();
     my $tfile   = "$tempdir/" . basename($file) . ".gz";
     doit_redir($file, $tfile, @zgz);
-    if ($version eq XDELTA3) {
-      do_xdelta3_patch($tfile, $delta->{delta}, "$file.gz");
-    } elsif ($version eq XDELTA) {
-      do_xdelta_patch($tfile, $delta->{delta}, "$file.gz");
-    } else {
-      die "Unknown format: $version!";
-    }
+
+    my $deltatool = get_delta_tool_by_version($version, %VERSION_TO_TOOL);
+    $deltatool->do_patch($tfile, $delta->{delta}, "$file.gz");
+
   }
   doit("rm", "-f", $file);
 }

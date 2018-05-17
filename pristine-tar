@@ -286,18 +286,29 @@ $ENV{PRISTINE_TAR_COMPAT} = 1;
 
 my $tar_program = "tar";
 
-use constant {
-  XDELTA      => "2",
-  XDELTA3     => "3",
-  XDELTA_LONG => "2.0"
-};
+
+# valid versions
+my $XDELTA      = "2";
+my $XDELTA3     = "3";
+my $XDELTA_LONG = "2.0";
+
+my $MIN_VERSION = $XDELTA;
+my $MAX_VERSION = $XDELTA3;
+
+my %TOOLS_TO_VERSION = (
+  "xdelta"  => $XDELTA,
+  "xdelta3" => $XDELTA3,
+);
+
+my %VERSION_TO_TOOL = reverse(%TOOLS_TO_VERSION);
+$VERSION_TO_TOOL{$XDELTA_LONG} = "xdelta";
 
 my $recompress = 0;
 my $recompress_theshold_bytes = 524288000;
 my $recompress_theshold_percent = 30;
 my ($message, $signature_file);
-my $genversion =
-  version_from_env(XDELTA3, "xdelta" => XDELTA, "xdelta3" => XDELTA3);
+my $genversion = get_version_from_tool(undef, %TOOLS_TO_VERSION);
+
 
 unshift(@ARGV, split(/\s+/, $ENV{PRISTINE_TAR} || ''));
 
@@ -566,8 +577,8 @@ sub gentar {
   Pristine::Tar::Delta::assert(
     $delta,
     type       => "tar",
-    maxversion => XDELTA3,
-    minversion => XDELTA,
+    maxversion => $MAX_VERSION,
+    minversion => $MIN_VERSION,
     fields     => [qw{manifest delta}]
   );
 
@@ -609,13 +620,10 @@ sub gentar {
   foreach my $variant (@try) {
     my $recreatetarball = $variant->();
     my $ret;
-    if ($version eq XDELTA || $version eq XDELTA_LONG) {
-      $ret = try_xdelta_patch($recreatetarball, $delta->{delta}, $out);
-    } elsif ($version eq XDELTA3) {
-      $ret = try_xdelta3_patch($recreatetarball, $delta->{delta}, $out);
-    } else {
-      die "Unknown version: $version!";
-    }
+    my $tool;
+
+    my $deltatool = get_delta_tool_by_version($version, %VERSION_TO_TOOL);
+    $ret = $deltatool->try_patch($recreatetarball, $delta->{delta}, $out);
     if ($ret == 0) {
       $ok = 1;
       last;
@@ -749,13 +757,9 @@ sub gendelta {
 
   $delta{delta} = "$tempdir/delta";
   my $ret;
-  if ($genversion eq XDELTA) {
-    $ret = try_xdelta_diff($recreatetarball, $tarball, $delta{delta});
-  } elsif ($genversion eq XDELTA3) {
-    $ret = try_xdelta3_diff($recreatetarball, $tarball, $delta{delta});
-  } else {
-    die "Unknown delta version $genversion. Internal error.";
-  }
+  my $deltatool = get_delta_tool();
+  $ret = $deltatool->try_diff($recreatetarball, $tarball, $delta{delta});
+
   if ($ret != 0) {
     error "delta program failed with return code $ret";
   }
