@@ -281,10 +281,11 @@ delete $ENV{TAPE};
 $ENV{PRISTINE_TAR_COMPAT} = 1;
 
 # The following two assignments are potentially munged during the
-# build process to hold the values of TAR_PROGRAM parameters as given
-# to Makefile.PL.
+# build process to hold the values of TAR_PROGRAM, ZCAT_PROGRAM parameters as
+# given to Makefile.PL.
 
 my $tar_program = "tar";
+my $zcat_program = "zcat";
 
 
 # valid versions
@@ -686,7 +687,7 @@ sub gendelta {
   my $compression = undef;
   if (is_gz($tarball)) {
     $compression = 'gz';
-    open(IN, "-|", "zcat", $tarball) || die "zcat: $!";
+    open(IN, "-|", "$zcat_program", $tarball) || die "zcat: $!";
     open(OUT, ">", "$tempdir/origtarball") || die "$tempdir/origtarball: $!";
     print OUT $_ while <IN>;
     close IN  || die "zcat: $!";
