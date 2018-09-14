@@ -20,11 +20,7 @@ Requires:   perl-base
 %else
 Requires:   perl
 %endif
-%if 0%{?fedora} || 0%{?centos_ver} >= 7
-Requires:   xdelta1
-%else
-Requires:   xdelta < 3
-%endif
+Requires:   xdelta >= 3
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  perl(ExtUtils::MakeMaker)
 %if 0%{?suse_version}
@@ -51,10 +47,7 @@ pristine-tar is available in git at git://git.kitenet.net/pristine-tar/
 
 
 %build
-%if 0%{?fedora} || 0%{?centos_ver} >= 7
-%define makemaker_extraopts XDELTA_PROGRAM=xdelta1
-%endif
-perl Makefile.PL INSTALLDIRS=vendor PREFIX=%{_prefix} %{?makemaker_extraopts}
+perl Makefile.PL INSTALLDIRS=vendor PREFIX=%{_prefix}
 make %{?_smp_mflags}
 
 
