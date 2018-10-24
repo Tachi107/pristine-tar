@@ -1,3 +1,24 @@
+# ${cur} must be provided by caller
+_pristine_tar_sigfile () {
+  local dirname="${cur%/*}"
+  if [[ "${dirname}" == "${cur}" ]] ; then
+    dirname=''
+  fi
+
+  # As far as I can observe (without digging into sources), there are
+  # only three possible extensions of files -- .id .asc .delta
+  # -- Dmitry Bogatov <KAction@gnu.org> Wed, 24 Oct 2018 02:53:18 +0000
+  local possibilities=''
+  for name in $(git ls-tree --name-only pristine-tar) ; do
+    [[ "${name##*.}" = asc ]] || continue # we need only .asc files
+    if [[ "${dirname}" ]] ; then
+      name="${dirname}/${name}"
+    fi
+    possibilities="${possibilities} ${name}"
+  done
+  COMPREPLY+=( $(compgen -W "${possibilities}" -- "${cur}") )
+}
+
 _pristine_tar()
 {
   local options='
@@ -32,10 +53,22 @@ _pristine_tar()
     return 0
   fi
 
+  # Sub-command 'checkout' is special -- its argument specify something
+  # (either tarball or signature) already stored on pristine-tar branch.
+  local subcommand="${COMP_WORDS[1]}"
   case "${prev}" in
     (-m|--message) return 0 ;;
     (-B|--recompress-threhold-bytes) return 0 ;;
     (-P|--recompress-threhold-percent) return 0 ;;
+    (-s|--signature-file)
+      if [[ "${subcommand}" = 'checkout' ]] ; then
+        _pristine_tar_sigfile
+      else
+        for e in asc gpg pgp sig ; do
+          _filedir "${e}"
+        done
+      fi
+      return 0
   esac
 
   # else, complete with tarball names that pristine-tar knows about
