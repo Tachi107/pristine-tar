@@ -2,9 +2,10 @@
 _pristine_tar_listing () {
   local kind="${1}" # either 'asc' or 'id'
   local dirname="${cur%/*}"
-  if [[ "${dirname}" == "${cur}" ]] ; then
-    dirname=''
-  fi
+  local within_root=no
+
+  [[ "${cur:0:1}" = '/' && ! "${dirname}" ]] && within_root=yes
+  [[ "${dirname}" = "${cur}" ]] && dirname=''
 
   # As far as I can observe (without digging into sources), there are
   # only three possible extensions of files -- .id .asc .delta
@@ -14,9 +15,9 @@ _pristine_tar_listing () {
     [[ "${name##*.}" = "${kind}" ]] || continue
     [[ "${kind}" = 'id' ]] && name="${name%.id}"
 
-    if [[ "${dirname}" ]] ; then
-      name="${dirname}/${name}"
-    fi
+    [[ "${dirname}" ]] && name="${dirname}/${name}"
+    [[ "${within_root}" = yes ]] && name="/${name}"
+
     possibilities="${possibilities} ${name}"
   done
   COMPREPLY+=( $(compgen -W "${possibilities}" -- "${cur}") )
