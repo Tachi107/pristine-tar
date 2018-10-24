@@ -32,6 +32,12 @@ _pristine_tar()
     return 0
   fi
 
+  case "${prev}" in
+    (-m|--message) return 0 ;;
+    (-B|--recompress-threhold-bytes) return 0 ;;
+    (-P|--recompress-threhold-percent) return 0 ;;
+  esac
+
   # else, complete with tarball names that pristine-tar knows about
   dirname=$(dirname "$cur")
   COMPREPLY=( $(compgen -W "$(git ls-tree --name-only pristine-tar 2>/dev/null | sed '/\.id$/!d; s/\.id$//' | xargs -n 1 printf "$dirname/%s\n")" -- "$cur" ) )
