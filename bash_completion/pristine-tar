@@ -1,5 +1,6 @@
 # ${cur} must be provided by caller
-_pristine_tar_sigfile () {
+_pristine_tar_listing () {
+  local kind="${1}" # either 'asc' or 'id'
   local dirname="${cur%/*}"
   if [[ "${dirname}" == "${cur}" ]] ; then
     dirname=''
@@ -10,7 +11,9 @@ _pristine_tar_sigfile () {
   # -- Dmitry Bogatov <KAction@gnu.org> Wed, 24 Oct 2018 02:53:18 +0000
   local possibilities=''
   for name in $(git ls-tree --name-only pristine-tar) ; do
-    [[ "${name##*.}" = asc ]] || continue # we need only .asc files
+    [[ "${name##*.}" = "${kind}" ]] || continue
+    [[ "${kind}" = 'id' ]] && name="${name%.id}"
+
     if [[ "${dirname}" ]] ; then
       name="${dirname}/${name}"
     fi
@@ -62,7 +65,7 @@ _pristine_tar()
     (-P|--recompress-threhold-percent) return 0 ;;
     (-s|--signature-file)
       if [[ "${subcommand}" = 'checkout' ]] ; then
-        _pristine_tar_sigfile
+        _pristine_tar_listing 'asc'
       else
         for e in asc gpg pgp sig ; do
           _filedir "${e}"
@@ -71,10 +74,11 @@ _pristine_tar()
       return 0
   esac
 
-  # else, complete with tarball names that pristine-tar knows about
-  dirname=$(dirname "$cur")
-  COMPREPLY=( $(compgen -W "$(git ls-tree --name-only pristine-tar 2>/dev/null | sed '/\.id$/!d; s/\.id$//' | xargs -n 1 printf "$dirname/%s\n")" -- "$cur" ) )
-
+  if [[ "${subcommand}" = 'checkout' ]] ; then
+    _pristine_tar_listing 'id'
+  else
+    _filedir
+  fi
 } &&
 complete -F _pristine_tar pristine-tar
 
