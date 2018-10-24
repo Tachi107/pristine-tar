@@ -9,6 +9,14 @@ _pristine_tar()
     --recompress-threhold-bytes
     --recompress-threhold-percent
   '
+  local subcommands='
+    gendelta
+    gentar
+    commit
+    checkout
+    verify
+    list
+  '
   COMPREPLY=()
   _get_comp_words_by_ref -n : cur prev
   #cur=`_get_cword :`
@@ -20,7 +28,7 @@ _pristine_tar()
   fi
 
   if [[ "${COMP_CWORD}" = 1 ]]; then
-    COMPREPLY=( $( compgen -W 'gendelta gentar commit checkout verify list' -- "$cur" ))
+    COMPREPLY=( $( compgen -W "${subcommands}" -- "$cur" ))
     return 0
   fi
 
