@@ -77,6 +77,14 @@ _pristine_tar()
 
   if [[ "${subcommand}" = 'checkout' ]] ; then
     _pristine_tar_listing 'id'
+  elif [[ "${subcommand}" = 'commit' && "${cur}" = refs/* ]] ; then
+    # 'commit' sub-command has two positional arguments, which has
+    # vastly diffent meaning. First one is filename, and second one is
+    # Git ref. Finding out, which one we are completing is rather
+    # complicated, so instead strings starting with 'refs/' are
+    # completed as Git references, and as filenames otherwise.
+    local references="$(git show-ref | cut -d' ' -f2)"
+    COMPREPLY+=( $(compgen -W "${references}" -- "${cur}") )
   else
     _filedir
   fi
