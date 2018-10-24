@@ -1,12 +1,21 @@
 _pristine_tar()
 {
+  local options='
+    --verbose
+    --debug
+    --message
+    --signature-file
+    --recompress
+    --recompress-threhold-bytes
+    --recompress-threhold-percent
+  '
   COMPREPLY=()
   _get_comp_words_by_ref -n : cur prev
   #cur=`_get_cword :`
   #prev=`_get_pword`
 
   if [[ "$cur" == -* ]]; then
-    COMPREPLY=( $( compgen -W '-v -d -f' -- "$cur" ) )
+    COMPREPLY=( $( compgen -W "${options}" -- "$cur" ) )
     return 0
   fi
 
