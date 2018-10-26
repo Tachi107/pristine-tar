@@ -2,6 +2,7 @@ pristine-tar (1.45) unstable; urgency=medium
 
   [ Antonio Terceiro ]
   * Move to pluggable delta tools
+  * debian/tests/regression-tests: point to salsa for regression test suite
 
   [ Mikhail Gusarov ]
   * Honor value of $tar_program

@@ -4,6 +4,8 @@ exec 2>&1
 
 set -eu
 
+TESTS_REPO=https://salsa.debian.org/debian/pristine-tar-tests.git
+
 if [ -z "${AUTOPKGTEST_TMP:-}" ]; then
     AUTOPKGTEST_TMP="$(mktemp -d)"
     trap "rm -rf $AUTOPKGTEST_TMP" INT TERM EXIT
@@ -13,8 +15,7 @@ set -x
 
 cd "$AUTOPKGTEST_TMP"
 cf=no
-git clone \
-    https://anonscm.debian.org/git/collab-maint/pristine-tar-tests.git || cf=yes
+git clone "${TESTS_REPO}" || cf=yes
 if [ "$cf" = yes ]; then
     echo "W: Could not clone testcases repository; skipping regression tests"
     exit 0
