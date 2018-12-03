@@ -180,7 +180,6 @@ sub predict_xz_args {
   my ($xz)       = @_;
   my $presets    = undef;
   my $block_list = undef;
-  my $block_sum  = 0;
   my $blocks     = $xz->{blocks};
   if (scalar(@$blocks)) {
     # There is at least one block. We assume the same compression
@@ -212,7 +211,6 @@ sub predict_xz_args {
     if (scalar(@$blocks) > 1) {
       # Gather the block uncompressed sizes
       $block_list = join(',', map { $_->{uncompressed_size} } @$blocks);
-      map { $block_sum += $_->{uncompressed_size} } @$blocks;
     }
   }
   my %check_kwd_of = (
@@ -230,17 +228,16 @@ sub predict_xz_args {
   if (defined($block_list)) {
     unshift @$common, "--block-list=$block_list";
   }
+  # xz writes sizes in block headers if and only if run with multiple threads
+  # (even when --block-size or --block-list is specified)
+  if ($xz->{summary}->{size_in_blocks} eq 'yes') {
+    # Note: All values >1 produce the same output.
+    #       Careful, 0 behaves the same as 1 on single core systems.
+    push @$common, '-T2'
+  }
   foreach my $preset (@$presets) {
-    if ($block_sum == $xz->{file}->{uncompressed}) {
-      # *very* likely multithreaded compression
-      push @$possible_args, [ @$common, "-T2" ];
-    }
     push @$possible_args, [ @$common, "-$preset" ];
     push @$possible_args, [ @$common, "-${preset}e" ];
-    # kernel.org hacky workaround - they use pixz -9 -p6 -t to create
-    # the tarballs, see #869191
-    push @$possible_args, [ @$common, "-T6", "-$preset" ];
-    push @$possible_args, [ @$common, "-T6", "-${preset}e" ];
   }
   return $possible_args;
 }
@@ -372,8 +369,7 @@ sub genxz {
     next if $param eq '--check=crc64';
     next if $param eq '--check=sha256';
     next if $param =~ /^(--block-list=[0-9,]+)$/;
-    next if $param eq '-T2';
-    next if $param eq '-T6';
+    next if $param =~ /^-T[0-9]+$/;
     die "paranoia check failed on params from delta ($param)";
   }
   @params = split(' ', $delta->{params});
