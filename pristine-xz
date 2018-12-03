@@ -374,6 +374,11 @@ sub genxz {
     fields     => [qw{params program}]
   );
 
+  my $program = $delta->{program};
+  if (!grep { $program eq $_ } @supported_xz_programs) {
+    die "paranoia check failed on program from delta ($program)";
+  }
+
   my @params = split(' ', $delta->{params});
   while (@params) {
     my $param = shift @params;
@@ -394,11 +399,6 @@ sub genxz {
     die "paranoia check failed on params from delta ($param)";
   }
   @params = split(' ', $delta->{params});
-
-  my $program = $delta->{program};
-  if (!grep { $program eq $_ } @supported_xz_programs) {
-    die "paranoia check failed on program from delta ($program)";
-  }
 
   doit($program, @params, $file);
 }
