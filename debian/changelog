@@ -1,3 +1,9 @@
+pristine-tar (1.46) UNRELEASED; urgency=medium
+
+  * Refresh packaging (debhelper 12, std-ver 4.3.0)
+
+ -- Tomasz Buchert <tomasz@debian.org>  Sat, 12 Jan 2019 14:41:18 +0100
+
 pristine-tar (1.45) unstable; urgency=medium
 
   [ Antonio Terceiro ]
