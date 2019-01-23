@@ -18,13 +18,15 @@ Homepage: http://kitenet.net/~joey/code/pristine-tar/
 
 Package: pristine-tar
 Architecture: any
-Depends: tar (>= 1.27-3),
+Depends: bzip2,
+         pbzip2,
+         tar (>= 1.27-3),
          xdelta,
          xdelta3,
+         xz-utils,
          ${misc:Depends},
          ${perl:Depends},
          ${shlibs:Depends}
-Recommends: bzip2, pbzip2, xz-utils
 Description: regenerate pristine tarballs
  pristine-tar can regenerate a pristine upstream tarball using only a small
  binary delta file and a revision control checkout of the upstream branch.
