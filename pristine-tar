@@ -664,7 +664,7 @@ sub genmanifest {
     chomp;
     # ./ or / in the manifest just confuses tar
     s/^\.?\/+//;
-    print OUT "$_\n" if length $_;
+    print OUT unquote_filename($_) . "\n" if length $_;
   }
   close IN;
   close OUT;
