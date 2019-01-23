@@ -5,7 +5,6 @@ Section: utils
 Priority: optional
 Build-Depends: debhelper (>= 12),
                debhelper-compat (= 12),
-               dpkg-dev,
                git,
                perl,
                shunit2,
