@@ -20,6 +20,7 @@ Package: pristine-tar
 Architecture: any
 Depends: bzip2,
          pbzip2,
+         pixz,
          tar (>= 1.27-3),
          xdelta,
          xdelta3,
