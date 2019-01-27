@@ -307,7 +307,7 @@ $VERSION_TO_TOOL{$XDELTA_LONG} = "xdelta";
 my $recompress = 0;
 my $recompress_theshold_bytes = 524288000;
 my $recompress_theshold_percent = 30;
-my ($message, $signature_file);
+my ($message, $signature_file, $git_gpg_sign);
 my $genversion = get_version_from_tool(undef, %TOOLS_TO_VERSION);
 
 
@@ -328,6 +328,7 @@ dispatch(
   options => {
     "m|message=s"        => \$message,
     "s|signature-file=s" => \$signature_file,
+    "git-gpg-sign:s"     => \$git_gpg_sign,
     "r|recompress!"      => \$recompress,
     "B|recompress-threshold-bytes=i" => \$recompress_theshold_bytes,
     "P|recompress-threshold-percent=i" => \$recompress_theshold_percent,
@@ -349,6 +350,8 @@ Options:
        -m MSG, --message=MSG     Set commit message
        -s SIG, --signature-file  Set signature file to be stored
                                  together with the tarball
+       --git-gpg-sign=KEYID      Sign git commit of the tarball
+                                 with a GPG key (using --gpg-sign).
        -r, --recompress          Recompress original tarball if needed
        -B N, --recompress-threshold-bytes=N
                                  Recompress tarball if the delta file is
@@ -1072,7 +1075,10 @@ sub commitdelta {
     if (!$pid) {
       # child
       my $commitopts = $branch_exists ? "-p $branch" : "";
-      my $commitsha = `git commit-tree $sha $commitopts`;
+      my $signopts = defined $git_gpg_sign ?
+        "-S${git_gpg_sign}" : "";
+      my $commitsha_cmd = "git commit-tree $commitopts $signopts $sha";
+      my $commitsha = `$commitsha_cmd`;
       if ($?) {
         error("git commit-tree failed");
       }
