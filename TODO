@@ -1,3 +1,5 @@
+* Provide 'showdelta' command that given a delta prints information about it
+
 * Investigate files that the programs cannot reproduce. Such files are stored
   in the testsuite git branch.
 
