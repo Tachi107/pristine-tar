@@ -80,8 +80,9 @@ use Pristine::Tar::Delta;
 use Pristine::Tar::Formats;
 use File::Basename qw/basename/;
 use IO::Handle;
+use Sys::CpuAffinity;
 
-my @supported_xz_programs = qw(xz);
+my @supported_xz_programs = qw(xz pixz);
 
 my $try = 0;
 
@@ -176,11 +177,20 @@ sub scan_xz_lvv_robot {
   return \%xz;
 }
 
+sub check_pixz_tar_index {
+  my ($filename) = @_;
+  open(my $pixz, '-|', 'pixz', '-l', $filename) or return;
+  my $line = <$pixz>;
+  chomp $line;
+  close $pixz;
+  # If the file has a tar index, pixz -l prints file names, one per line.
+  # If not, pixz -l prints ("%9u / %9u", compressed, uncompressed) block sizes.
+  return ($line and $line !~ /^ *[0-9]+ \/ +[0-9]+$/);
+}
+
 sub predict_xz_args {
-  my ($xz)       = @_;
+  my ($xz, $program) = @_;
   my $presets    = undef;
-  my $block_list = undef;
-  my $block_sum  = 0;
   my $blocks     = $xz->{blocks};
   if (scalar(@$blocks)) {
     # There is at least one block. We assume the same compression
@@ -209,38 +219,54 @@ sub predict_xz_args {
       die "Unknown dict size: $dict_size\n"
         if (!defined($presets));
     }
+  }
+  my $check_name = $xz->{stream}->{check_name};
+  my $common = [$program];
+  if ($program eq 'pixz') {
+    # pixz only supports CRC32
+    return [] if ($check_name ne 'CRC32');
+    # pixz writes sizes in all block headers except tar index block
+    # Note: tar index also recognizable by PIXZ_INDEX_MAGIC in block data
+    my $last_block = $blocks->[-1];
+    my @data_blocks = @$blocks;
+    if (scalar(@$blocks) > 1 and $last_block->{size_present_flags} ne 'cu') {
+      # last block is probably a tar index
+      pop @data_blocks;
+    } else {
+      # last block is not a tar index, force non-tarball mode
+      push @$common, '-t';
+    }
+    return [] if (grep { $_->{size_present_flags} ne 'cu' } @data_blocks);
+  } else {
+    my %check_kwd_of = (
+      None      => 'none',
+      CRC32     => 'crc32',
+      CRC64     => 'crc64',
+      'SHA-256' => 'sha256',
+    );
+    my $check_kwd  = $check_kwd_of{$check_name};
+    die "Unknown xz check: $check_name\n" if (!defined($check_kwd));
+    push @$common, "--check=$check_kwd", '-z';
     if (scalar(@$blocks) > 1) {
       # Gather the block uncompressed sizes
-      $block_list = join(',', map { $_->{uncompressed_size} } @$blocks);
-      map { $block_sum += $_->{uncompressed_size} } @$blocks;
+      my $block_list = join(',', map { $_->{uncompressed_size} } @$blocks);
+      unshift @$common, "--block-list=$block_list";
+    }
+    # xz writes sizes in block headers if and only if run with multiple threads
+    # (even when --block-size or --block-list is specified)
+    if ($xz->{summary}->{size_in_blocks} eq 'yes') {
+      # All -T values >1 produce the same output.
+      # 0 behaves the same as 1 on single core systems.
+      # Use as many threads as we have CPU affinities, with a minimum of 2.
+      my @affinities = Sys::CpuAffinity::getAffinity($$);
+      my $threads = @affinities > 2 ? @affinities : 2;
+      push @$common, "-T$threads";
     }
   }
-  my %check_kwd_of = (
-    None      => 'none',
-    CRC32     => 'crc32',
-    CRC64     => 'crc64',
-    'SHA-256' => 'sha256',
-  );
-  my $check_name = $xz->{stream}->{check_name};
-  my $check_kwd  = $check_kwd_of{$check_name};
-  die "Unknown xz check: $check_name\n" if (!defined($check_kwd));
-
   my $possible_args = [];
-  my $common = [ "--check=$check_kwd", "-z" ];
-  if (defined($block_list)) {
-    unshift @$common, "--block-list=$block_list";
-  }
   foreach my $preset (@$presets) {
-    if ($block_sum == $xz->{file}->{uncompressed}) {
-      # *very* likely multithreaded compression
-      push @$possible_args, [ @$common, "-T2" ];
-    }
     push @$possible_args, [ @$common, "-$preset" ];
     push @$possible_args, [ @$common, "-${preset}e" ];
-    # kernel.org hacky workaround - they use pixz -9 -p6 -t to create
-    # the tarballs, see #869191
-    push @$possible_args, [ @$common, "-T6", "-$preset" ];
-    push @$possible_args, [ @$common, "-T6", "-${preset}e" ];
   }
   return $possible_args;
 }
@@ -256,8 +282,15 @@ sub readxz {
   # More info is still needed if the level used was 3/4 or 5/6 (see
   # lzma2_presets_from_dict_size_of in predict_xz_args) or if --extreme
   # was used. We output possible args for each combination in this case.
-  my $xz            = scan_xz_lvv_robot($filename);
-  my $possible_args = predict_xz_args($xz);
+  my $xz                 = scan_xz_lvv_robot($filename);
+  my $has_pixz_tar_index = scalar(@{ $xz->{blocks} }) > 1
+    and check_pixz_tar_index($filename);
+  my $possible_args      = [];
+  foreach my $program (@supported_xz_programs) {
+    if (!$has_pixz_tar_index or $program eq 'pixz') {
+      push @$possible_args, @{ predict_xz_args($xz, $program) };
+    }
+  }
   return $possible_args;
 }
 
@@ -317,7 +350,10 @@ sub reproducexz {
   my $wd = tempdir();
 
   my $tmpin = "$wd/test";
-  doit_redir($orig, $tmpin, "xz", "-dc");
+  # When a file with a pixz tar index is decompressed by xz, the index is
+  # appended to the end of the decompressed tar file.  So try pixz first.
+  eval { doit_redir($orig, $tmpin, "pixz", "-d") };
+  doit_redir($orig, $tmpin, "xz", "-dc") if ($@);
 
   # read fields from xz headers
   my $possible_args;
@@ -325,11 +361,10 @@ sub reproducexz {
   # If we get an error we fallback to guessing, otherwise, we should
   # succeed with one of the proposed combinations
   if (!$@) {
-    foreach my $program (@supported_xz_programs) {
-      foreach my $args (@$possible_args) {
-        testvariant($orig, $tmpin, $program, @$args)
-          && return $program, @$args;
-      }
+    foreach my $args (@$possible_args) {
+      my $program = shift @$args;
+      testvariant($orig, $tmpin, $program, @$args)
+        && return $program, @$args;
     }
   } else {
     # Fallback to guessing
@@ -361,27 +396,31 @@ sub genxz {
     fields     => [qw{params program}]
   );
 
+  my $program = $delta->{program};
+  if (!grep { $program eq $_ } @supported_xz_programs) {
+    die "paranoia check failed on program from delta ($program)";
+  }
+
   my @params = split(' ', $delta->{params});
   while (@params) {
     my $param = shift @params;
 
     next if $param =~ /^(-[0-9]e?)$/;
-    next if $param eq '-z';
-    next if $param eq '--check=none';
-    next if $param eq '--check=crc32';
-    next if $param eq '--check=crc64';
-    next if $param eq '--check=sha256';
-    next if $param =~ /^(--block-list=[0-9,]+)$/;
-    next if $param eq '-T2';
-    next if $param eq '-T6';
+
+    if ($delta->{program} eq 'xz') {
+      next if $param eq '-z';
+      next if $param eq '--check=none';
+      next if $param eq '--check=crc32';
+      next if $param eq '--check=crc64';
+      next if $param eq '--check=sha256';
+      next if $param =~ /^(--block-list=[0-9,]+)$/;
+      next if $param =~ /^-T[0-9]+$/;
+    } elsif ($delta->{program} eq 'pixz') {
+      next if $param eq '-t';
+    }
     die "paranoia check failed on params from delta ($param)";
   }
   @params = split(' ', $delta->{params});
-
-  my $program = $delta->{program};
-  if (!grep { $program eq $_ } @supported_xz_programs) {
-    die "paranoia check failed on program from delta ($program)";
-  }
 
   doit($program, @params, $file);
 }

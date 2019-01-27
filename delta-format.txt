@@ -1,7 +1,7 @@
 The delta file is a compressed tarball, containing the following files:
 
 type
-	Type of file this is a delta for ("tar", "gz", or "bz2").
+	Type of file this is a delta for ("tar", "gz", "bz2", or "xz").
 version
 	The meaning depends on the "type" value.
 sha256sum
@@ -64,6 +64,11 @@ For xz files, the wrapper contains:
 version
 	Currently only "2.0".
 params
-	Typically, only the compression level is needed.
+	Typically, only the compression level is needed.  May also contain
+	integrity check type, block size, and/or pixz tarball mode.  Also
+	multi-threading, which affects xz block header flags and block size.
 program
-	Program used to compress. Almost every time, it is xz.
+	Program used to compress. Almost every time, it is xz (or another
+	implementation producing bit-identical results).  pixz may also be
+	used in a mode which differs from xz (e.g. due to -t or block header
+	padding differences).
