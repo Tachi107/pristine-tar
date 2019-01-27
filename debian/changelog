@@ -1,3 +1,19 @@
+pristine-tar (1.47) UNRELEASED; urgency=medium
+
+  [ Tomasz Buchert ]
+  * d/control: move suggested dependencies to actual dependencies
+  * drop "Restrictions: needs-recommends" from tests
+  * d/control: add pixz as a dependency
+
+  [ Kevin Locke ]
+  * pristine-xz: Improve multi-thread detection and utilization
+  * pristine-xz: Detect pixz compression (Closes: #892029, #913218)
+  * pristine-xz: Check program before params
+  * pristine-xz: Handle pixz tar index
+  * pristine-xz: Set threads based on CPU affinity
+
+ -- Tomasz Buchert <tomasz@debian.org>  Sun, 27 Jan 2019 11:03:37 +0100
+
 pristine-tar (1.46) unstable; urgency=medium
 
   * refresh packaging (debhelper 12, std-ver 4.3.0)
