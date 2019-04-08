@@ -15,7 +15,3 @@ unstable:
 testing:
   <<: *test
   image: 'debian:testing'
-
-stable:
-  <<: *test
-  image: 'debian:stable-backports'
