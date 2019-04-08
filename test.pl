@@ -19,6 +19,7 @@ for my $test (@ARGV) {
 }
 
 if (scalar(@failed) > 0) {
+  $rc = 1;
   print "\n";
   print "FAILED TEST FILES:\n";
   print "------------------\n";
