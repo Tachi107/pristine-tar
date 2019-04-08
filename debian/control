@@ -6,6 +6,7 @@ Priority: optional
 Build-Depends: debhelper (>= 12),
                debhelper-compat (= 12),
                git,
+               libsys-cpuaffinity-perl,
                perl,
                shunit2,
                xdelta,
