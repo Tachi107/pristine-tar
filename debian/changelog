@@ -1,9 +1,12 @@
-pristine-tar (1.47) UNRELEASED; urgency=medium
+pristine-tar (1.47) unstable; urgency=medium
 
   [ Tomasz Buchert ]
   * d/control: move suggested dependencies to actual dependencies
   * drop "Restrictions: needs-recommends" from tests
   * d/control: add pixz as a dependency
+  * d/control: require tar >= 1.29b-1.1 (Closes: #915144)
+  * d/control: bump std-ver to 4.4.1
+  * d/control: set Rules-Requires-Root to no
 
   [ Kevin Locke ]
   * pristine-xz: Improve multi-thread detection and utilization
@@ -12,7 +15,13 @@ pristine-tar (1.47) UNRELEASED; urgency=medium
   * pristine-xz: Handle pixz tar index
   * pristine-xz: Set threads based on CPU affinity
 
- -- Tomasz Buchert <tomasz@debian.org>  Sun, 27 Jan 2019 11:03:37 +0100
+  [ Antonio Terceiro ]
+  * test.pl: fix exit status with test failures
+  * pristine-tar.spec: bump version number
+  * debian/control: add missing Build dependency
+  * gitlab-ci: drop pipeline no stable
+
+ -- Tomasz Buchert <tomasz@debian.org>  Sun, 27 Oct 2019 10:23:41 +0100
 
 pristine-tar (1.46) unstable; urgency=medium
 
