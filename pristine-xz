@@ -221,7 +221,7 @@ sub predict_xz_args {
     }
   }
   my $check_name = $xz->{stream}->{check_name};
-  my $common = [$program];
+  my $common = [];
   if ($program eq 'pixz') {
     # pixz only supports CRC32
     return [] if ($check_name ne 'CRC32');
@@ -265,8 +265,8 @@ sub predict_xz_args {
   }
   my $possible_args = [];
   foreach my $preset (@$presets) {
-    push @$possible_args, [ @$common, "-$preset" ];
-    push @$possible_args, [ @$common, "-${preset}e" ];
+    push @$possible_args, [ $program, @$common, "-$preset" ];
+    push @$possible_args, [ $program, @$common, "-${preset}e" ];
   }
   return $possible_args;
 }
