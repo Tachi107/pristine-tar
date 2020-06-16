@@ -221,7 +221,7 @@ sub predict_xz_args {
     }
   }
   my $check_name = $xz->{stream}->{check_name};
-  my $common = [$program];
+  my $common = [];
   if ($program eq 'pixz') {
     # pixz only supports CRC32
     return [] if ($check_name ne 'CRC32');
@@ -265,8 +265,8 @@ sub predict_xz_args {
   }
   my $possible_args = [];
   foreach my $preset (@$presets) {
-    push @$possible_args, [ @$common, "-$preset" ];
-    push @$possible_args, [ @$common, "-${preset}e" ];
+    push @$possible_args, [ $program, @$common, "-$preset" ];
+    push @$possible_args, [ $program, @$common, "-${preset}e" ];
   }
   return $possible_args;
 }
@@ -284,7 +284,7 @@ sub readxz {
   # was used. We output possible args for each combination in this case.
   my $xz                 = scan_xz_lvv_robot($filename);
   my $has_pixz_tar_index = scalar(@{ $xz->{blocks} }) > 1
-    and check_pixz_tar_index($filename);
+    && check_pixz_tar_index($filename);
   my $possible_args      = [];
   foreach my $program (@supported_xz_programs) {
     if (!$has_pixz_tar_index or $program eq 'pixz') {
