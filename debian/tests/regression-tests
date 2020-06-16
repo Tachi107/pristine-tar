@@ -18,7 +18,7 @@ cf=no
 git clone "${TESTS_REPO}" || cf=yes
 if [ "$cf" = yes ]; then
     echo "W: Could not clone testcases repository; skipping regression tests"
-    exit 0
+    exit 77
 fi
 
 cd pristine-tar-tests
