@@ -22,8 +22,19 @@ if [ "$cf" = yes ]; then
 fi
 
 cd pristine-tar-tests
+last=$(ls -1 history/*.yaml | sort -V | tail -1)
+pass_last=$(grep -c 'status: PASS' "${last}")
 rc=0
 mispipe ./testall 'tee data.yaml' || rc=$?
+pass=$(grep -c 'status: PASS' data.yaml)
+
+if [ "${pass}" -lt "${pass_last}" ]; then
+    echo "E: regressions found: ${pass} tests passes, versus ${pass_last} in ${last}"
+    rc=1
+fi
+
+# Log difference from the last
+diff -u "$last" data.yaml || true
 
 if [ -n "${AUTOPKGTEST_ARTIFACTS:-}" ]; then
     cp data.yaml "$AUTOPKGTEST_ARTIFACTS"/
