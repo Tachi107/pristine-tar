@@ -1,3 +1,9 @@
+pristine-tar (1.48) UNRELEASED; urgency=low
+
+  * Use secure URI in Homepage field.
+
+ -- Debian Janitor <janitor@jelmer.uk>  Thu, 18 Jun 2020 05:54:02 -0000
+
 pristine-tar (1.47) unstable; urgency=medium
 
   [ Tomasz Buchert ]
