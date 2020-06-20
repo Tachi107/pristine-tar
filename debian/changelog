@@ -1,9 +1,22 @@
-pristine-tar (1.48) UNRELEASED; urgency=low
+pristine-tar (1.48) unstable; urgency=medium
 
+  [ Debian Janitor ]
   * Use secure URI in Homepage field.
   * Update standards version to 4.5.0, no changes needed.
 
- -- Debian Janitor <janitor@jelmer.uk>  Thu, 18 Jun 2020 05:54:02 -0000
+  [ Kevin Locke ]
+  * pristine-xz: Ensure args start with program name
+  * pristine-xz: Use check_pixz_tar_index result. Fixes regression with
+    .xz tarballs (Closes: #962354)
+
+  [ Antonio Terceiro ]
+  * regression-tests: skip properly if regression tests repo can't be cloned
+  * autopkgtest: install ca-certificates to clone regression tests
+  * regression-tests: actually fail on regressions
+  * Add standard salsa-ci pipeline specification
+  * salsa-ci: disable reprotest
+
+ -- Antonio Terceiro <terceiro@debian.org>  Sat, 20 Jun 2020 19:26:31 -0300
 
 pristine-tar (1.47) unstable; urgency=medium
 
