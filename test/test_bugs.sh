@@ -44,4 +44,12 @@ test_851286() {
   silent_run pristine-tar commit "$orig_tarball"
 }
 
+test_933031() {
+  # partially unquoted paths in manifests should work
+  silent_run tar xaf "$SAMPLES/tarballs/rlottie_git.tar.gz"
+  cd rlottie
+
+  silent_run pristine-tar checkout ../rlottie_933031_test.tar.gz
+}
+
 . shunit2

@@ -59,4 +59,12 @@ test_escaping() {
   assertWorksWithTarball $SAMPLES/tarballs/systemd_239.orig.tar.gz
 }
 
+test_highbit_paths() {
+  assertWorksWithTarball $SAMPLES/tarballs/rclone_1.60.0.orig.tar.gz
+}
+
+test_hyphen_and_newline() {
+  assertWorksWithTarball $SAMPLES/tarballs/hazard.tar.gz
+}
+
 . shunit2
