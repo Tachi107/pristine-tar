@@ -91,7 +91,21 @@ use IO::Handle;
 delete $ENV{BZIP};
 delete $ENV{BZIP2};
 
-my @supported_bzip2_programs = qw(bzip2 pbzip2 zgz 7z 7zz);
+my @supported_bzip2_programs = ("bzip2", "pbzip2", "zgz");
+
+
+my $seven_zip;
+
+if (-f '/usr/bin/7z') {
+  $seven_zip = "7z";
+} elsif (-f '/usr/bin/7zz') {
+  $seven_zip = "7zz";
+}
+
+if (defined($seven_zip)) {
+  push (@supported_bzip2_programs, $seven_zip);
+}
+
 
 my $try = 0;
 
@@ -241,7 +255,11 @@ sub reproducebzip2 {
   }
 
   print STDERR "pristine-bz2 failed to reproduce build of $orig\n";
-  print STDERR "(Please file a bug report.)\n";
+  if (defined($seven_zip)) {
+    print STDERR "(Please file a bug report.)\n";
+  } else {
+    print STDERR "Maybe 7zip would be able to reproduce bzip2 file, please try to install p7zip-full or 7zip and run again\n";
+  }
   exit 1;
 }
 
