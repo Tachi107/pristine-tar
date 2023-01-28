@@ -91,7 +91,7 @@ use IO::Handle;
 delete $ENV{BZIP};
 delete $ENV{BZIP2};
 
-my @supported_bzip2_programs = qw(bzip2 pbzip2 zgz);
+my @supported_bzip2_programs = qw(bzip2 pbzip2 zgz 7z 7zz);
 
 my $try = 0;
 
@@ -156,6 +156,11 @@ sub predictbzip2args {
     push @args, [ "-$level", "--suse-pbzip2" ];
   }
 
+  if ($program =~ /7z|7zz/) {
+    @args = [ "-mx=$level", "-bsp0", "-bso0", "a" ];
+  # Set output stream for progress(-bsp)/output(-bso) line as 0 to make it quiet
+  }
+
   return @args;
 }
 
@@ -173,11 +178,14 @@ sub testvariant {
   unlink($new);
 
   # try bzip2'ing with the arguments passed
-  if ($bzip2_program ne 'zgz') {
-    doit($bzip2_program, @args, $tmpin);
-  } else {
+  if ($bzip2_program eq 'zgz') {
     doit_redir($tmpin, $new, $bzip2_program, @args);
+  } elsif ($bzip2_program =~ /7z|7zz/) {
+    doit($bzip2_program, @args, $new, $tmpin);
+  } else {
+    doit($bzip2_program, @args, $tmpin);
   }
+
   unless (-e $new) {
     die("$bzip2_program failed, aborting");
   }
@@ -206,10 +214,6 @@ sub reproducebzip2 {
         && return $program, @$args;
     }
   }
-
-  # 7z has a weird syntax, not supported yet, as not seen in the wild
-  #testvariant($orig, $tmpin, "7z", "-mx$level", "a", "$tmpin.bz2")
-  #	&& return "7z", "-mx$level", "a" ; # XXX need to include outfile
 
   # pbzip2 -b option affects output, but cannot be detected from a
   # header.
@@ -261,6 +265,11 @@ sub genbz2 {
     next if $param eq '--old-bzip2';
     next if $param eq '--suse-bzip2';
     next if $param eq '--suse-pbzip2';
+# below options are for 7z
+    next if $param =~ /^(-mx=[1-9])$/;
+    next if $param eq '-bsp0';
+    next if $param eq '-bso0';
+    next if $param eq 'a';
     die "paranoia check failed on params from delta ($param)";
   }
   @params = split(' ', $delta->{params});
@@ -273,6 +282,8 @@ sub genbz2 {
   if ($program eq 'zgz') {
     # unlike bzip2, zgz only uses stdio
     doit_redir($file, "$file.bz2", $program, @params);
+  } elsif ($program =~ /7z|7zz/) {
+    doit($program, @params, "$file.bz2", $file);
   } else {
     doit($program, @params, $file);
   }
