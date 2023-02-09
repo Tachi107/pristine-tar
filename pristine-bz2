@@ -91,9 +91,7 @@ use IO::Handle;
 delete $ENV{BZIP};
 delete $ENV{BZIP2};
 
-my @supported_bzip2_programs = qw(bzip2 pbzip2 zgz);
-
-
+my @supported_bzip2_programs = qw(bzip2 pbzip2);
 my $seven_zip;
 
 if (-f '/usr/bin/7z') {
@@ -106,6 +104,8 @@ if (defined($seven_zip)) {
   push (@supported_bzip2_programs, $seven_zip);
 }
 
+# Push zgz after 7z to avoid test failure
+push (@supported_bzip2_programs, 'zgz');
 
 my $try = 0;
 
