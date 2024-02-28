@@ -256,11 +256,12 @@ sub predict_xz_args {
     # (even when --block-size or --block-list is specified)
     if ($xz->{summary}->{size_in_blocks} eq 'yes') {
       # All -T values >1 produce the same output.
-      # 0 behaves the same as 1 on single core systems.
       # Use as many threads as we have CPU affinities, with a minimum of 2.
       my @affinities = Sys::CpuAffinity::getAffinity($$);
       my $threads = @affinities > 2 ? @affinities : 2;
       push @$common, "-T$threads";
+    } else {
+      push @$common, "-T1";
     }
   }
   my $possible_args = [];
@@ -402,6 +403,7 @@ sub genxz {
   }
 
   my @params = split(' ', $delta->{params});
+  my $threads_set = 0;
   while (@params) {
     my $param = shift @params;
 
@@ -415,12 +417,21 @@ sub genxz {
       next if $param eq '--check=sha256';
       next if $param =~ /^(--block-list=[0-9,]+)$/;
       next if $param =~ /^-T[0-9]+$/;
+      if ($param =~ /^-T[0-9]+$/) {
+			$threads_set = 1;
+			next;
+		}
     } elsif ($delta->{program} eq 'pixz') {
       next if $param eq '-t';
     }
     die "paranoia check failed on params from delta ($param)";
   }
+
   @params = split(' ', $delta->{params});
+
+  if (!$threads_set) {
+    push @params, '-T1';
+  }
 
   doit($program, @params, $file);
 }

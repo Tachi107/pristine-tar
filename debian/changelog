@@ -1,3 +1,10 @@
+pristine-tar (1.50+nmu1) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * Always set the -T parameter for xz (Closes: #1063252).
+
+ -- Sebastian Andrzej Siewior <sebastian@breakpoint.cc>  Sun, 25 Feb 2024 12:18:32 +0100
+
 pristine-tar (1.50) unstable; urgency=medium
 
   [ Kevin Locke ]
