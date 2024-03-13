@@ -416,11 +416,11 @@ sub genxz {
       next if $param eq '--check=crc64';
       next if $param eq '--check=sha256';
       next if $param =~ /^(--block-list=[0-9,]+)$/;
-      next if $param =~ /^-T[0-9]+$/;
+
       if ($param =~ /^-T[0-9]+$/) {
-			$threads_set = 1;
-			next;
-		}
+         $threads_set = 1;
+         next;
+      }
     } elsif ($delta->{program} eq 'pixz') {
       next if $param eq '-t';
     }
@@ -429,8 +429,10 @@ sub genxz {
 
   @params = split(' ', $delta->{params});
 
-  if (!$threads_set) {
-    push @params, '-T1';
+  if ($delta->{program} eq 'xz') {
+     if (!$threads_set) {
+        push @params, '-T1';
+     }
   }
 
   doit($program, @params, $file);
