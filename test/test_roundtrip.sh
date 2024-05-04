@@ -19,6 +19,10 @@ test_bz2() {
   assertWorksWithTarball $SAMPLES/tarballs/foo-1.0.tar.bz2
 }
 
+test_7zipped_bz2() {
+  assertWorksWithTarball $SAMPLES/tarballs/hello-2.10-use-7zip-for-compression.tar.bz2
+}
+
 test_gz() {
   assertWorksWithTarball $SAMPLES/tarballs/foo-1.0.tar.gz
 }

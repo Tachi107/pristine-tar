@@ -8,6 +8,8 @@ Build-Depends: debhelper (>= 12),
                debhelper-compat (= 12),
                git,
                libsys-cpuaffinity-perl,
+               pbzip2,
+               p7zip-full,
                perl,
                shunit2,
                xdelta,
@@ -30,6 +32,7 @@ Depends: bzip2,
          ${misc:Depends},
          ${perl:Depends},
          ${shlibs:Depends}
+Recommends: p7zip-full | 7zip
 Description: regenerate pristine tarballs
  pristine-tar can regenerate a pristine upstream tarball using only a small
  binary delta file and a revision control checkout of the upstream branch.
